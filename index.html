@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expert Server Projects & Ticketing System</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<link rel="stylesheet" type="text/css" href="css/style.css">
+
+</head>
+<body>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Modal: New Ticket -->
+<div class="modal-overlay" id="newTicketModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3><i class="fas fa-plus-circle" style="color:var(--primary-light);margin-right:8px;"></i>Create New Ticket</h3>
+      <button class="modal-close" onclick="closeModal('newTicketModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Ticket Title</label>
+        <input type="text" class="form-input" id="ticketTitle" placeholder="Brief description of the issue...">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Category</label>
+          <select class="form-select" id="ticketCategory">
+            <option value="Software">Software</option>
+            <option value="Hardware">Hardware</option>
+            <option value="Virus/Malware">Virus / Malware</option>
+            <option value="Network">Network</option>
+            <option value="Access/Permission">Access / Permission</option>
+            <option value="Email">Email</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Priority</label>
+          <select class="form-select" id="ticketPriority">
+            <option value="Low">Low</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="High">High</option>
+            <option value="Critical">Critical</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Assigned To</label>
+          <select class="form-select" id="ticketAssignee">
+            <option value="Alex Morgan">Alex Morgan</option>
+            <option value="Sarah Chen">Sarah Chen</option>
+            <option value="Raj Patel">Raj Patel</option>
+            <option value="Maria Lopez">Maria Lopez</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Remote Tool</label>
+          <select class="form-select" id="ticketRemote">
+            <option value="None">None</option>
+            <option value="AnyDesk">AnyDesk</option>
+            <option value="TeamViewer">TeamViewer</option>
+            <option value="RDP">RDP</option>
+            <option value="SSH">SSH</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea class="form-textarea" id="ticketDesc" placeholder="Detailed description of the problem, steps to reproduce, expected behavior..."></textarea>
+      </div>
+      <!-- Custom Fields -->
+      <div style="border-top:1px solid var(--border);padding-top:16px;margin-top:8px;">
+        <label style="display:block;font-size:12px;font-weight:600;color:var(--fg-dim);margin-bottom:12px;text-transform:uppercase;letter-spacing:0.5px;">
+          <i class="fas fa-sliders-h" style="margin-right:6px;"></i>Custom Fields
+        </label>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Server Name</label>
+            <input type="text" class="form-input" id="cfServerName" placeholder="e.g. SRV-PROD-01">
+          </div>
+          <div class="form-group">
+            <label>IP Address</label>
+            <input type="text" class="form-input" id="cfIP" placeholder="e.g. 192.168.1.100">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Impact Level</label>
+            <select class="form-select" id="cfImpact">
+              <option value="Single User">Single User</option>
+              <option value="Department">Department</option>
+              <option value="Company-Wide">Company-Wide</option>
+              <option value="External">External / Client</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Estimated Fix Time</label>
+            <select class="form-select" id="cfFixTime">
+              <option value="30 min">30 minutes</option>
+              <option value="1 hour">1 hour</option>
+              <option value="2-4 hours">2-4 hours</option>
+              <option value="1 day">1 day</option>
+              <option value="Multiple days">Multiple days</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('newTicketModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="createTicket()"><i class="fas fa-paper-plane"></i> Create Ticket</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Ticket Detail -->
+<div class="modal-overlay" id="ticketDetailModal">
+  <div class="modal" style="max-width:760px;">
+    <div class="modal-header">
+      <h3 id="detailTicketId"></h3>
+      <button class="modal-close" onclick="closeModal('ticketDetailModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body" id="ticketDetailBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-warning btn-sm" onclick="changeTicketStatus('In Progress')"><i class="fas fa-play"></i> Start Progress</button>
+      <button class="btn btn-primary btn-sm" onclick="changeTicketStatus('Resolved')"><i class="fas fa-check"></i> Resolve</button>
+      <button class="btn btn-ghost btn-sm" onclick="changeTicketStatus('Closed')"><i class="fas fa-archive"></i> Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- App Layout -->
+<div class="app-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="fas fa-server"></i></div>
+      <div class="brand-text">
+        <h1>TicketFlow</h1>
+        <span>Expert Server</span>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-section-title">Overview</div>
+        <div class="nav-item active" data-page="dashboard" onclick="switchPage('dashboard', this)">
+          <i class="fas fa-chart-line"></i> Dashboard
+        </div>
+        <div class="nav-item" data-page="tracker" onclick="switchPage('tracker', this)">
+          <i class="fas fa-calendar-check"></i> 16-Day Tracker
+        </div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-title">Tickets</div>
+        <div class="nav-item" data-page="tickets" onclick="switchPage('tickets', this)">
+          <i class="fas fa-ticket-alt"></i> All Tickets
+          <span class="nav-badge" id="ticketCount">12</span>
+        </div>
+        <div class="nav-item" data-page="workflow" onclick="switchPage('workflow', this)">
+          <i class="fas fa-project-diagram"></i> Workflow
+        </div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-title">Configuration</div>
+        <div class="nav-item" data-page="api" onclick="switchPage('api', this)">
+          <i class="fas fa-plug"></i> API Testing
+        </div>
+        <div class="nav-item" data-page="customfields" onclick="switchPage('customfields', this)">
+          <i class="fas fa-sliders-h"></i> Custom Fields
+        </div>
+        <div class="nav-item" data-page="remotetools" onclick="switchPage('remotetools', this)">
+          <i class="fas fa-desktop"></i> Remote Tools
+        </div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-title">Management</div>
+        <div class="nav-item" data-page="payroll" onclick="switchPage('payroll', this)">
+          <i class="fas fa-wallet"></i> Payroll
+        </div>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-avatar">AM</div>
+        <div class="user-info">
+          <p>Alex Morgan</p>
+          <small>System Admin</small>
+        </div>
+        <div class="status-dot"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <button class="topbar-btn" onclick="toggleSidebar()" style="display:none;" id="menuBtn">
+        <i class="fas fa-bars"></i>
+      </button>
+      <div class="topbar-search">
+        <i class="fas fa-search"></i>
+        <input type="text" placeholder="Search tickets, servers, endpoints..." id="globalSearch" oninput="handleSearch(this.value)">
+      </div>
+      <div class="project-timer">
+        <i class="fas fa-clock"></i>
+        <span id="projectTimer">Day 08 / 16</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="topbar-btn" onclick="showToast('No new messages', 'info')">
+          <i class="fas fa-envelope"></i>
+        </button>
+        <button class="topbar-btn" onclick="showToast('3 unresolved tickets need attention', 'warning')">
+          <i class="fas fa-bell"></i>
+          <span class="notif-dot"></span>
+        </button>
+        <button class="topbar-btn" onclick="showToast('Settings panel coming soon', 'info')">
+          <i class="fas fa-cog"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <div class="page-content">
+
+      <!-- DASHBOARD -->
+      <section class="page-section active" id="page-dashboard">
+        <div class="page-header">
+          <div>
+            <h2>Dashboard Overview</h2>
+            <p>Fresh project status — Day 8 of 16 day testing cycle</p>
+          </div>
+          <button class="btn btn-primary" onclick="openModal('newTicketModal')">
+            <i class="fas fa-plus"></i> New Ticket
+          </button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card blue">
+            <div class="stat-icon"><i class="fas fa-ticket-alt"></i></div>
+            <div class="stat-value" id="statTotal">12</div>
+            <div class="stat-label">Total Tickets</div>
+            <span class="stat-change up"><i class="fas fa-arrow-up"></i> 3 today</span>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+            <div class="stat-value" id="statCritical">4</div>
+            <div class="stat-label">Critical / High</div>
+            <span class="stat-change down"><i class="fas fa-arrow-down"></i> 1 resolved</span>
+          </div>
+          <div class="stat-card yellow">
+            <div class="stat-icon"><i class="fas fa-spinner"></i></div>
+            <div class="stat-value" id="statProgress">5</div>
+            <div class="stat-label">In Progress</div>
+            <span class="stat-change up"><i class="fas fa-arrow-up"></i> 2 new</span>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+            <div class="stat-value" id="statResolved">3</div>
+            <div class="stat-label">Resolved</div>
+            <span class="stat-change up"><i class="fas fa-arrow-up"></i> 100%</span>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="fas fa-chart-bar" style="color:var(--primary-light);margin-right:8px;"></i>Tickets by Category</h3>
+            </div>
+            <div class="card-body">
+              <div class="chart-bar-group" id="categoryChart"></div>
+              <div style="margin-top:28px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <span style="font-size:12px;color:var(--fg-muted);">Software Issues</span>
+                  <span style="font-size:12px;font-weight:600;font-family:'JetBrains Mono',monospace;">38%</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill blue" style="width:38%"></div></div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;margin-top:12px;">
+                  <span style="font-size:12px;color:var(--fg-muted);">Hardware Failures</span>
+                  <span style="font-size:12px;font-weight:600;font-family:'JetBrains Mono',monospace;">25%</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill red" style="width:25%"></div></div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;margin-top:12px;">
+                  <span style="font-size:12px;color:var(--fg-muted);">Virus / Malware</span>
+                  <span style="font-size:12px;font-weight:600;font-family:'JetBrains Mono',monospace;">21%</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill yellow" style="width:21%"></div></div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;margin-top:12px;">
+                  <span style="font-size:12px;color:var(--fg-muted);">Network</span>
+                  <span style="font-size:12px;font-weight:600;font-family:'JetBrains Mono',monospace;">16%</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill green" style="width:16%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="fas fa-clock" style="color:var(--warning);margin-right:8px;"></i>Recent Activity</h3>
+            </div>
+            <div class="card-body" style="padding:0;">
+              <div id="recentActivity" style="max-height:320px;overflow-y:auto;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+          <div class="card-header">
+            <h3><i class="fas fa-list" style="color:var(--danger-light);margin-right:8px;"></i>Latest Tickets</h3>
+            <button class="btn btn-ghost btn-sm" onclick="switchPage('tickets', document.querySelector('[data-page=tickets]'))">View All <i class="fas fa-arrow-right" style="margin-left:4px;"></i></button>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Title</th>
+                  <th>Category</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th>Assigned</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="dashTicketTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 16-DAY TRACKER -->
+      <section class="page-section" id="page-tracker">
+        <div class="page-header">
+          <div>
+            <h2>16-Day Fresh Work Tracker</h2>
+            <p>Project testing timeline — Day 8 active, 7 days completed</p>
+          </div>
+          <div style="display:flex;gap:16px;align-items:center;">
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--fg-muted);">
+              <span style="width:12px;height:12px;border-radius:3px;background:rgba(0,0,205,0.3);display:inline-block;"></span> Completed
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--fg-muted);">
+              <span style="width:12px;height:12px;border-radius:3px;background:rgba(254,228,105,0.3);display:inline-block;"></span> Current
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--fg-muted);">
+              <span style="width:12px;height:12px;border-radius:3px;background:var(--bg);border:1px solid var(--border);display:inline-block;"></span> Pending
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-body">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span style="font-size:13px;font-weight:600;">Overall Progress</span>
+              <span style="font-size:13px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--primary-light);" id="trackerPercent">43.75%</span>
+            </div>
+            <div class="progress-bar" style="height:10px;margin-bottom:24px;">
+              <div class="progress-fill blue" style="width:43.75%;" id="trackerBar"></div>
+            </div>
+            <div class="day-tracker" id="dayTracker"></div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:16px;">
+          <div class="card">
+            <div class="card-header"><h3>Day 8 Tasks (Current)</h3></div>
+            <div class="card-body" id="currentDayTasks"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Completed Milestones</h3></div>
+            <div class="card-body" id="completedMilestones"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TICKETS -->
+      <section class="page-section" id="page-tickets">
+        <div class="page-header">
+          <div>
+            <h2>Ticket Management</h2>
+            <p>Create, track, and resolve all server and system tickets</p>
+          </div>
+          <button class="btn btn-primary" onclick="openModal('newTicketModal')">
+            <i class="fas fa-plus"></i> New Ticket
+          </button>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" onclick="filterTickets('all', this)">All</button>
+          <button class="tab-btn" onclick="filterTickets('Open', this)">Open</button>
+          <button class="tab-btn" onclick="filterTickets('In Progress', this)">In Progress</button>
+          <button class="tab-btn" onclick="filterTickets('Resolved', this)">Resolved</button>
+          <button class="tab-btn" onclick="filterTickets('Closed', this)">Closed</button>
+        </div>
+
+        <div class="card">
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Title</th>
+                  <th>Category</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th>Assigned</th>
+                  <th>Remote</th>
+                  <th>Created</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="ticketTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- WORKFLOW -->
+      <section class="page-section" id="page-workflow">
+        <div class="page-header">
+          <div>
+            <h2>Ticket Workflow Pipeline</h2>
+            <p>Visual workflow from fresh work creation to resolution</p>
+          </div>
+        </div>
+
+        <div class="workflow-pipeline" id="workflowPipeline"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><h3><i class="fas fa-code-branch" style="color:var(--primary-light);margin-right:8px;"></i>Workflow Stages</h3></div>
+            <div class="card-body" id="workflowStages"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3><i class="fas fa-history" style="color:var(--warning);margin-right:8px;"></i>Recent Transitions</h3></div>
+            <div class="card-body" id="workflowTransitions"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- API TESTING -->
+      <section class="page-section" id="page-api">
+        <div class="page-header">
+          <div>
+            <h2>API Testing Panel</h2>
+            <p>Postman-style endpoint testing for the ticketing system</p>
+          </div>
+          <button class="btn btn-primary" onclick="runAllTests()"><i class="fas fa-play"></i> Run All Tests</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h3>Endpoints</h3>
+              <span style="font-size:11px;color:var(--fg-dim);" id="apiTestCount">8 endpoints</span>
+            </div>
+            <div class="card-body" style="padding:12px;" id="apiEndpoints"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>Response Preview</h3>
+              <span style="font-size:11px;font-family:'JetBrains Mono',monospace;" id="apiResponseStatus">Select an endpoint</span>
+            </div>
+            <div class="card-body">
+              <div class="api-response" id="apiResponse">// Click an endpoint to see the simulated response</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+          <div class="card-header"><h3><i class="fas fa-clipboard-check" style="color:var(--success);margin-right:8px;"></i>Test Results Summary</h3></div>
+          <div class="card-body">
+            <div class="stats-grid" style="margin-bottom:0;">
+              <div class="stat-card green">
+                <div class="stat-icon"><i class="fas fa-check"></i></div>
+                <div class="stat-value" id="apiPassed">0</div>
+                <div class="stat-label">Passed</div>
+              </div>
+              <div class="stat-card red">
+                <div class="stat-icon"><i class="fas fa-times"></i></div>
+                <div class="stat-value" id="apiFailed">0</div>
+                <div class="stat-label">Failed</div>
+              </div>
+              <div class="stat-card yellow">
+                <div class="stat-icon"><i class="fas fa-hourglass-half"></i></div>
+                <div class="stat-value" id="apiPending">8</div>
+                <div class="stat-label">Pending</div>
+              </div>
+              <div class="stat-card blue">
+                <div class="stat-icon"><i class="fas fa-tachometer-alt"></i></div>
+                <div class="stat-value" id="apiAvgTime">--</div>
+                <div class="stat-label">Avg Time (ms)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CUSTOM FIELDS -->
+      <section class="page-section" id="page-customfields">
+        <div class="page-header">
+          <div>
+            <h2>Custom Fields Configuration</h2>
+            <p>Define additional fields for ticket categorization and server tracking</p>
+          </div>
+          <button class="btn btn-primary" onclick="openAddFieldModal()"><i class="fas fa-plus"></i> Add Field</button>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" onclick="filterFields('all', this)">All Fields</button>
+          <button class="tab-btn" onclick="filterFields('text', this)">Text</button>
+          <button class="tab-btn" onclick="filterFields('select', this)">Dropdown</button>
+          <button class="tab-btn" onclick="filterFields('number', this)">Number</button>
+          <button class="tab-btn" onclick="filterFields('date', this)">Date</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Active Custom Fields</h3>
+            <span style="font-size:11px;color:var(--fg-dim);" id="fieldCount">6 fields</span>
+          </div>
+          <div class="card-body" id="customFieldsList"></div>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+          <div class="card-header"><h3><i class="fas fa-eye" style="color:var(--primary-light);margin-right:8px;"></i>Field Preview (as seen on ticket form)</h3></div>
+          <div class="card-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Server Name <span style="color:var(--danger-light);">*</span></label>
+                <input type="text" class="form-input" placeholder="e.g. SRV-PROD-01" disabled>
+              </div>
+              <div class="form-group">
+                <label>IP Address <span style="color:var(--danger-light);">*</span></label>
+                <input type="text" class="form-input" placeholder="e.g. 192.168.1.100" disabled>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Impact Level</label>
+                <select class="form-select" disabled>
+                  <option>Single User</option>
+                  <option>Department</option>
+                  <option>Company-Wide</option>
+                  <option>External / Client</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Estimated Fix Time</label>
+                <select class="form-select" disabled>
+                  <option>30 minutes</option>
+                  <option>1 hour</option>
+                  <option>2-4 hours</option>
+                  <option>1 day</option>
+                  <option>Multiple days</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Server Rack Position</label>
+                <input type="text" class="form-input" placeholder="e.g. A-12" disabled>
+              </div>
+              <div class="form-group">
+                <label>Last Maintenance Date</label>
+                <input type="date" class="form-input" disabled>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- REMOTE TOOLS -->
+      <section class="page-section" id="page-remotetools">
+        <div class="page-header">
+          <div>
+            <h2>Remote Tools & Access</h2>
+            <p>AnyDesk, TeamViewer, RDP, SSH — manage remote connections</p>
+          </div>
+        </div>
+
+        <div class="grid-4" id="remoteToolsGrid"></div>
+
+        <div class="card" style="margin-top:16px;">
+          <div class="card-header"><h3><i class="fas fa-history" style="color:var(--primary-light);margin-right:8px;"></i>Recent Remote Sessions</h3></div>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tool</th>
+                  <th>Target</th>
+                  <th>Operator</th>
+                  <th>Duration</th>
+                  <th>Ticket</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="remoteSessionsTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAYROLL -->
+      <section class="page-section" id="page-payroll">
+        <div class="page-header">
+          <div>
+            <h2>Payroll Management</h2>
+            <p>Technician payroll for the 16-day fresh work project</p>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <select class="form-select" style="width:auto;padding:8px 36px 8px 12px;" id="payrollPeriod" onchange="updatePayroll()">
+              <option value="current">Current Period (Day 1-8)</option>
+              <option value="projected">Projected Full (Day 1-16)</option>
+            </select>
+            <button class="btn btn-primary" onclick="exportPayroll()"><i class="fas fa-download"></i> Export</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card blue">
+            <div class="stat-icon"><i class="fas fa-dollar-sign"></i></div>
+            <div class="stat-value" id="payTotal">$0</div>
+            <div class="stat-label">Total Payroll</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-icon"><i class="fas fa-users"></i></div>
+            <div class="stat-value" id="payStaff">4</div>
+            <div class="stat-label">Active Staff</div>
+          </div>
+          <div class="stat-card yellow">
+            <div class="stat-icon"><i class="fas fa-ticket-alt"></i></div>
+            <div class="stat-value" id="payTickets">12</div>
+            <div class="stat-label">Tickets Handled</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-icon"><i class="fas fa-percentage"></i></div>
+            <div class="stat-value" id="payDeductions">$0</div>
+            <div class="stat-label">Total Deductions</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3>Payroll Breakdown</h3></div>
+          <div class="table-wrapper">
+            <table class="payroll-table">
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th>Role</th>
+                  <th>Days</th>
+                  <th>Rate/Day</th>
+                  <th>Gross Pay</th>
+                  <th>Tax (15%)</th>
+                  <th>Other Deductions</th>
+                  <th>Net Pay</th>
+                </tr>
+              </thead>
+              <tbody id="payrollTableBody"></tbody>
+              <tfoot id="payrollTableFoot"></tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- Add Custom Field Modal -->
+<div class="modal-overlay" id="addFieldModal">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-header">
+      <h3><i class="fas fa-plus-circle" style="color:var(--primary-light);margin-right:8px;"></i>Add Custom Field</h3>
+      <button class="modal-close" onclick="closeModal('addFieldModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Field Name</label>
+        <input type="text" class="form-input" id="newFieldName" placeholder="e.g. Backup Schedule">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Field Type</label>
+          <select class="form-select" id="newFieldType">
+            <option value="text">Text</option>
+            <option value="number">Number</option>
+            <option value="select">Dropdown</option>
+            <option value="date">Date</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Required</label>
+          <select class="form-select" id="newFieldRequired">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group" id="optionsGroup" style="display:none;">
+        <label>Dropdown Options (comma-separated)</label>
+        <input type="text" class="form-input" id="newFieldOptions" placeholder="Option 1, Option 2, Option 3">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('addFieldModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addCustomField()"><i class="fas fa-check"></i> Add Field</button>
+    </div>
+  </div>
+</div>
+
+
+<script src="js/test.js"></script>
+
+</body>
+</html>
